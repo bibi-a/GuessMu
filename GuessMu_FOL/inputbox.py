@@ -63,7 +63,7 @@ class InputBox():
 
             if self.active and event.type == pygame.KEYDOWN: 
                 if event.key == pygame.K_RETURN: 
-                    self.gamestate.process_user_input(self.text)
+                    self.gamestate.process_user_input(self.text, self.gamestate.predicates, self.gamestate.domain)
                     self.text = ''
                 elif event.key == pygame.K_BACKSPACE:
                     self.text = self.text[:-1]

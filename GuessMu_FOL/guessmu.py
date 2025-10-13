@@ -1,14 +1,50 @@
 import pygame 
-from gamestate import GameState
+import random
+from gamestate import *
 from buttons import CharacterButton
 from inputbox import InputBox
-from logbook import LogBook
-from hintbutton import HintButton
-from guessbutton import GuessButton
-from gameovermenu import GameOverMenu
+from logbook import *
+from hintbutton import *
+from guessbutton import *
+from gameovermenu import *
+from FOLfml import *
+from datetime import datetime
+import os
+import json
+import time
 from globalvariables import *
 from settings import *
 
+
+# Generating a legend for FOL version showing domain and predicates
+def generate_legend(domain, predicates):
+    
+    legend = []
+    
+    # Display domain
+    legend.append(f"Domain: {set(sorted(domain))}")
+    
+    # Display predicates
+    pred_strings = []
+    example_input = []
+    for pred, arity in predicates.items():
+        arguments = ",".join(["_"] * arity)
+        pred_strings.append(f"{pred}({arguments})")
+    
+    legend.append("Predicates: " + ", ".join(pred_strings))
+
+    # Display example user input (model format)
+    examples = 0
+    while examples < 5:
+        pred, arity = random.choice(list(predicates.items()))
+        arguments = [random.choice(list(domain)) for _ in range(arity)]
+        if f"{pred}(" + ",".join(str(arg) for arg in arguments) + ")" not in example_input:
+            example_input.append(f"{pred}(" + ",".join(str(arg) for arg in arguments) + ")")
+            examples += 1 
+
+    legend.append("Input a model in the following format: " + " ".join(sorted(example_input)))
+
+    return legend
 
 
 def main():
@@ -26,8 +62,12 @@ def main():
 
     # game state
 
-    global_gamestate = GameState(N_MANY, MAX_DEPTH, PROP_VARIABLES, CONNECTIVES)
+    global_gamestate = GameState(N_MANY, MAX_DEPTH, FOL_VARIABLES, FOL_PREDICATES, DOMAIN, CONNECTIVES, QUANTIFIERS)
 
+    # legend
+
+    LEGEND_FONT = pygame.font.SysFont(LEGEND_TEXTFONT, LEGEND_FONTSIZE)
+    legend_content = generate_legend(DOMAIN, FOL_PREDICATES)
 
     # inputbox
 
@@ -37,7 +77,7 @@ def main():
 
     # logbook 
 
-    LOGBOOK_FONT = pygame.font.SysFont(LOGBOOK_TEXTFONT, LOGBOOK_FONTSIZE)
+    LOGBOOK_FONT = pygame.font.Font('DejaVuSans.ttf', LOGBOOK_FONTSIZE)
 
     logbook = LogBook(LOGBOOK_X, LOGBOOK_Y, LOGBOOK_WIDTH, LOGBOOK_HEIGHT, LOGBOOK_BACKGROUND, LOGBOOK_FRAMECOLOUR, LOGBOOK_FRAMESIZE, LOGBOOK_FONT, LOGBOOK_TEXTCOLOUR, global_gamestate)
 
@@ -61,7 +101,7 @@ def main():
 
     # buttons and panel configuration 
 
-    BUTTON_FONT = pygame.font.SysFont(BUTTON_TEXTFONT, BUTTON_FONTSIZE)
+    BUTTON_FONT = pygame.font.Font('DejaVuSans.ttf', BUTTON_FONTSIZE)
 
 
     characterbuttons_list = []
@@ -90,13 +130,14 @@ def main():
             x_coordinate = x_coordinate + BUTTON_WIDTH + H_SPACE
 
 
-
     # game loop
 
     FPS = 60
     clock = pygame.time.Clock()
 
     running = True
+
+    start_time = time.time()
 
     while running: 
 
@@ -106,11 +147,21 @@ def main():
             if event.type == pygame.QUIT:
                 running = False 
 
+
         # clear the screen
         screen.fill(BACKGROUND_COLOUR)
 
 
+        # create legend
 
+        legend_surfaces = [LEGEND_FONT.render(line, True, LEGEND_TEXTCOLOUR) for line in legend_content]
+    
+        legend_rect = pygame.Rect(LEGEND_X, LEGEND_Y, LEGEND_WIDTH, LEGEND_HEIGHT)
+        pygame.draw.rect(screen, LEGEND_BACKGROUND_COLOUR, legend_rect)
+
+        for i, surf in enumerate(legend_surfaces):
+            screen.blit(surf, (LEGEND_X + 30, LEGEND_Y + i * 25))
+            
         # update events 
 
         for char in characterbuttons_list:
@@ -137,13 +188,49 @@ def main():
         guessbutton.draw(screen)
         gameover_window.draw(screen)
 
-
-
         # Update the screen with what we have drawn
         pygame.display.flip()
         
         # Limit to 60 frames per second
         clock.tick(FPS)
+
+
+
+    # When the game is finished
+    end_time = time.time()
+
+    # Create game log with stats at the end of a game
+    filename = input("Please enter a name for your game log file: ").strip()
+
+    if not filename:
+        filename = "game_log"
+    if filename.endswith(".json"):
+        filename -= ".json"
+
+    timestamp = datetime.now().strftime("%d-%m-%Y_%H:%M")
+    filename = f"{filename}_{timestamp}.json"
+
+    base_dir = os.path.dirname(__file__)
+    log_path = os.path.join(base_dir, "game_logs", filename)
+
+    game_log = {
+        # Settings
+        "number_of_formulae": N_MANY,
+        "max_binary_connectives_in_formulae": MAX_DEPTH,
+        # Time
+        "game_finished_on": timestamp,
+        "total_game_duration": end_time - start_time,
+        "number_of_questions_asked": len(logbook.oracle_answers),
+        "average_thinking_time": (end_time - start_time) / len(logbook.oracle_answers) if logbook.oracle_answers else 0,
+        # Mistakes
+        "false_negative_mistakes": logbook.false_negatives,
+        "false_positive_mistakes": logbook.false_positives,
+        "total_hints_asked": hintbutton.hints_clicked,
+        "wrong_final_guesses": guessbutton.wrong_final_guesses
+    }
+
+    with open(log_path, "w") as f:
+        json.dump(game_log, f, indent=4)
 
     pygame.quit()
 

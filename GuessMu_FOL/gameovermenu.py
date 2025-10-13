@@ -13,6 +13,8 @@ class GameOverMenu():
         self.font, self.fontgo = fonts
         self.text_colour = textcolour
         
+        self.wrong_final_guesses = 0
+        
 
     def handle_event(self, event_list):
         
@@ -22,6 +24,7 @@ class GameOverMenu():
                     self.gamestate.restart_game()
                 elif event.key == pygame.K_ESCAPE: 
                     self.gamestate.return_to_game()
+
 
     def draw(self, screen):
 
@@ -80,7 +83,7 @@ class GameOverMenu():
 
 
         elif self.gamestate.guessed_right() == False:
-            
+
             # game over window
   
             gameover_window = self.image.get_rect(center = screen.get_rect().center)
@@ -96,7 +99,6 @@ class GameOverMenu():
             text_center = text_surface.get_rect(center = tuple(np.subtract(gameover_window.center, (0, 40))))
 
             screen.blit(text_surface, text_center)
-
 
             # continue              
             

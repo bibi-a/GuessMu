@@ -28,12 +28,16 @@ class HintButton():
         self.name_surface = self.font.render("Hint", True, self.textcolour)
         self.text_center = self.name_surface.get_rect(center = self.rect.center)
 
+        # number of times hint button clicked
+        self.hints_clicked = 0
+
 
     def update(self, event_list):
         for event in event_list: 
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.rect.collidepoint(event.pos): 
                     self.gamestate.hint_asked = True
+                    self.hints_clicked += 1
             else: 
                 self.gamestate.hint_asked = False
 

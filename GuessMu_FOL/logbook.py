@@ -2,6 +2,9 @@ import pygame
 from pygame.locals import *
 import numpy as np
 from prettytable import PrettyTable
+from globalvariables import DOMAIN
+from FOLfml import fml_evaluator
+from gamestate import *
 
 
 class LogBook():
@@ -49,7 +52,6 @@ class LogBook():
         # game state 
         self.gamestate = gamestate
         
-
         # display objects 
         self.oracle_answers = []
         
@@ -62,7 +64,10 @@ class LogBook():
         # to erase logbook
         self.erase_logbook = False
 
-
+        # to count mistakes
+        self.alive_formulae = self.gamestate.characters_list
+        self.false_negatives = 0
+        self.false_positives = 0
 
         
 
@@ -89,12 +94,12 @@ class LogBook():
         curr_question = self.gamestate.query_list[-1]
         curr_answer = self.gamestate.answer_list[-1]
 
-        query_text = f'Does the secret formula \u03BC satisfy your assignment t?' 
+        query_text = f'Does your model M=⟨D, V⟩ satisfy the secret formula \u03BC?' 
 
-        if curr_answer == 1:
-            answer_text = f'Yes, t(\u03BC) = 1!'
+        if curr_answer:
+            answer_text = f'Yes, M ⊨ \u03BC'
         else:
-            answer_text = f'No, t(\u03BC) = 0!' 
+            answer_text = f'No, M ⊭ \u03BC' 
 
         # oracle answer to display 
     
@@ -103,10 +108,18 @@ class LogBook():
         text_surface = self.font.render(display_text, True, self.text_colour)
         text_center = text_surface.get_rect(center = tuple(np.subtract(self.frame.center, (0, 45)))) #off-center by 30
 
-        # truthtable object to display
+        # model object to display
 
-        truthtable_header = [''] + ['  '.join(self.gamestate.prop_vars)] + ['| \u03BC']
-        truthtable_row = ['t :'] + ['   '.join(str(t) for t in curr_question)] + [f' | {curr_answer}']
+        display_model = curr_question
+        for pred, objects in display_model.items():
+            if not objects:
+                # Change set() to {} to visually represent an empty set
+                display_model[pred] = {}
+  
+        model = curr_question
+        
+        truthtable_header = ['D = ' + str(self.gamestate.domain) + ', ' + ', '.join('V(' + pred + ') = ' + str(model[pred]) for pred in model)]
+        truthtable_row = ['\u03BC = ' + str(curr_answer)]
 
         table = PrettyTable(border = False, preserve_internal_border = True)
 
@@ -150,14 +163,34 @@ class LogBook():
 
 
     def update(self):
-
-        # update the oracle answers 
+    
+    # Updating the oracle answers and counting mistakes when a new query is inputted
 
         if len(self.gamestate.query_list) > len(self.oracle_answers):
+            if len(self.gamestate.query_list) > 1:
+
+                # Count mistakes after previous query at the moment a new query is inputted
+                curr_model = self.gamestate.query_list[-2]
+                mu_value = self.gamestate.answer_list[-2]
+
+                for formula in self.alive_formulae:
+                    truth_value = fml_evaluator(formula.name, curr_model, assignment={}, domain=DOMAIN)
+                    # Count false negatives
+                    if truth_value != mu_value and formula.alive:
+                        self.false_negatives += 1
+                    # Count false positives
+                    elif truth_value == mu_value and not formula.alive:
+                        self.false_positives += 1
+                
+                # Update alive characters (to avoid the same mistake being counted multiple times)
+                self.alive_formulae = [formula for formula in self.gamestate.characters_list if formula.alive]
+
+            # Update the oracle answers 
             self.get_display_object()
             self.click_count = len(self.oracle_answers) 
 
-        # erase logbook at restart
+
+        # Erase logbook at restart
         if self.gamestate.game_over and self.erase_logbook: 
             self.oracle_answers = []
 

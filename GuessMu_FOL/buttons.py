@@ -26,7 +26,7 @@ class CharacterButton():
         # text associated with this button 
         self.font = textfont 
         self.textcolour = textcolour
-        self.name_surface = self.font.render(self.character.name, True, self.textcolour)
+        self.name_surface = self.font.render(str(self.character.name), True, self.textcolour)
         self.text_center = self.name_surface.get_rect(center = self.rect.center)
 
 
@@ -34,11 +34,12 @@ class CharacterButton():
         for event in event_list: 
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.rect.collidepoint(event.pos) and event.button == 1:
-                    self.character.alive = False
-                    self.colour = self.dead_colour
-                if self.rect.collidepoint(event.pos) and event.button == 3: 
-                    self.character.alive = True
-                    self.colour = self.alive_colour
+                    if self.character.alive:
+                        self.character.alive = False
+                        self.colour = self.dead_colour
+                    else:
+                        self.character.alive = True
+                        self.colour = self.alive_colour
 
             if self.gamestate.game_over and event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_SPACE:

@@ -1,4 +1,5 @@
 from mathesis.forms import Negation, Conjunction, Disjunction, Conditional, Atom
+from random import randint
 import numpy as np
 from itertools import product
 
@@ -106,6 +107,10 @@ def assignments(atom_symbols):
         assignments.append(assignment)
 
     return assignments
+
+prop_variables = ['P', 'Q', 'R']
+
+assignments(prop_variables)
 
 
 def Equiv_propfmls(fml1, fml2, assignments):

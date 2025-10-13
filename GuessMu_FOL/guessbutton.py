@@ -27,7 +27,12 @@ class GuessButton():
         self.logo_rect = self.logo.get_rect(center = self.rect.center)
 
         # gamestate 
+
         self.gamestate = gamestate 
+
+        # number of wrong final guesses
+
+        self.wrong_final_guesses = 0
 
    
     def update(self, event_list):
@@ -36,6 +41,10 @@ class GuessButton():
                 if self.rect.collidepoint(event.pos) and event.button == 1:
                     if self.gamestate.life_toll() == 1: 
                         self.gamestate.game_over = True
+                        
+                        # count wrong final guesses
+                        if self.gamestate.guessed_right() == False:
+                            self.wrong_final_guesses += 1
  
 
 
